@@ -48,6 +48,12 @@ def test_TC_FR2_05_non_numeric_rejected(typical, value):
         P.build_record(**{**typical, "height_cm": value})
 
 
+@pytest.mark.parametrize("waist,hip", [(140, 60), (50, 150)])
+def test_TC_FR2_06_impossible_waist_hip_ratio_rejected(typical, waist, hip):
+    with pytest.raises(ValueError, match="Waist-hip ratio"):
+        P.build_record(**{**typical, "waist_cm": waist, "hip_cm": hip})
+
+
 # FR3: risk score and screening flag
 def test_TC_FR3_01_score_in_unit_interval_and_flag_consistent(bundle, typical):
     out = P.predict(bundle, P.build_record(**typical))
@@ -77,11 +83,11 @@ def test_TC_FR4_01_explanation_covers_all_attributes(bundle, typical):
 
 
 def test_TC_FR4_02_shap_additivity(bundle, typical):
+    """The explanation adds up to the score shown to the user (same Logistic Regression model)."""
     raw = P.build_record(**typical)
     base, df = P.explain(bundle, raw)
-    p = bundle["xgboost"].predict_proba(P.encode(raw)[bundle["features"]])[0, 1]
-    margin = np.log(p / (1 - p))   # XGBoost SHAP values add up to the log-odds output
-    assert base + df["shap"].sum() == pytest.approx(margin, abs=1e-3)
+    log_odds = bundle["selected"].decision_function(P.encode(raw)[bundle["features"]])[0]
+    assert base + df["shap"].sum() == pytest.approx(log_odds, abs=1e-6)
 
 
 # FR5: synthetic data generation and validation

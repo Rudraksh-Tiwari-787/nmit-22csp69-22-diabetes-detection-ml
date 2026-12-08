@@ -1,7 +1,7 @@
 """Inference layer shared by the Streamlit app and the tests.
 
 Turns one questionnaire response into the 24 raw attributes, checks it, scores it with the
-selected Logistic Regression pipeline and explains it with SHAP on the XGBoost pipeline.
+selected Logistic Regression pipeline and explains that score with SHAP on the same model.
 """
 import joblib
 import numpy as np
@@ -21,7 +21,7 @@ BINARY_FIELDS = ["smokes_tobacco", "smokeless_tobacco", "alcohol", "family_histo
 
 # Accepted input ranges = the ranges the models were trained on (src/generate_data.py)
 LIMITS = {"age": (18, 79), "height_cm": (135, 195), "bmi": (14, 45), "waist_cm": (50, 140),
-          "hip_cm": (60, 150), "sleep_hours": (3, 12), "wealth_index": (1, 5)}
+          "hip_cm": (60, 150), "waist_hip_ratio": (0.5, 1.4), "sleep_hours": (3, 12), "wealth_index": (1, 5)}
 
 PRETTY = {
     "age": "Age", "sex": "Sex (male)", "residence": "Urban residence", "education": "Education",
@@ -64,10 +64,12 @@ def build_record(age, sex, residence, education, wealth_index, height_cm, weight
 
     bmi = weight_kg / (height_cm / 100) ** 2 if height_cm > 0 else float("nan")
     values = {"age": age, "height_cm": height_cm, "bmi": bmi, "waist_cm": waist_cm, "hip_cm": hip_cm,
+              "waist_hip_ratio": waist_cm / hip_cm if hip_cm > 0 else float("nan"),
               "sleep_hours": sleep_hours, "wealth_index": wealth_index}
     for k, (lo, hi) in LIMITS.items():
         if not (lo <= values[k] <= hi):
-            errors.append(f"{PRETTY[k]} must be between {lo} and {hi} (got {values[k]:.1f}).")
+            fmt = ".2f" if k == "waist_hip_ratio" else ".1f"
+            errors.append(f"{PRETTY[k]} must be between {lo} and {hi} (got {values[k]:{fmt}}).")
     if errors:
         raise ValueError(" ".join(errors))
 
@@ -132,14 +134,32 @@ def predict(bundle, raw):
     return {"risk": p, "positive": p >= bundle["threshold"], "threshold": bundle["threshold"]}
 
 
+_BACKGROUND = {}
+
+
+def _background(prep):
+    """Mean encoded feature vector of the training cohort: the SHAP baseline for the linear model."""
+    key = id(prep)
+    if key not in _BACKGROUND:
+        from generate_data import generate
+        from sklearn.model_selection import train_test_split
+        df = generate()
+        X = encode(df[C.RAW_FEATURES])
+        Xtr, _ = train_test_split(X, test_size=C.TEST_SIZE, stratify=df[C.TARGET], random_state=C.SEED)
+        _BACKGROUND[key] = prep.transform(Xtr).mean(axis=0, keepdims=True)
+    return _BACKGROUND[key]
+
+
 def explain(bundle, raw):
-    """Per-person SHAP explanation on the XGBoost pipeline, education dummies summed back to one
-    attribute. Returns (base_value, DataFrame[attribute, value, shap]) sorted by |shap|."""
+    """Per-person SHAP explanation of the risk score itself, i.e. of the selected Logistic Regression
+    model (exact linear SHAP against the training-set mean). Education dummies are summed back into one
+    attribute. Returns (base_value, DataFrame[attribute, label, value, shap]) sorted by |shap|; base_value
+    plus the sum of the SHAP values equals the model's log-odds for this person."""
     X = encode(raw)[bundle["features"]]
-    prep, model = bundle["xgboost"].named_steps["prep"], bundle["xgboost"].named_steps["model"]
+    prep, model = bundle["selected"].named_steps["prep"], bundle["selected"].named_steps["model"]
     names = prep.get_feature_names_out()
-    explainer = shap.TreeExplainer(model)
-    sv = np.asarray(explainer.shap_values(pd.DataFrame(prep.transform(X), columns=names)))[0]
+    explainer = shap.LinearExplainer(model, _background(prep))
+    sv = np.asarray(explainer.shap_values(prep.transform(X)))[0]
     s = pd.Series(sv, index=names).groupby(lambda c: "education" if c.startswith("education_") else c).sum()
     shown = raw.iloc[0].to_dict()
     df = pd.DataFrame({"attribute": s.index, "label": [PRETTY[a] for a in s.index],

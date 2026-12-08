@@ -28,6 +28,7 @@ st.markdown("""
 <style>
   header[data-testid="stHeader"], #MainMenu, footer { display: none !important; }
   [data-testid="stHeaderActionElements"] { display: none !important; }
+  [data-testid="stSkillsNudge"] { display: none !important; }
   .block-container { max-width: 1840px; padding: 0 clamp(1.25rem, 5vw, 6rem) !important; }
   html { scroll-behavior: smooth; }
 
@@ -225,7 +226,7 @@ with st.container(key="screen"):
             smokeless = h1.checkbox("Chews tobacco / gutkha")
             alcohol = h1.checkbox("Drinks alcohol")
             family = h2.checkbox("Diabetes in the family")
-            htn = h2.checkbox("Has high blood pressure")
+            htn = h2.checkbox("Told by a doctor you have high blood pressure")
             group("04", "How often do you eat or drink")
             defaults = {"fried_food_freq": "Weekly", "aerated_drinks_freq": "Occasionally",
                         "vegetables_freq": "Daily", "fruits_freq": "Weekly", "pulses_freq": "Daily",
@@ -285,7 +286,7 @@ with st.container(key="screen"):
             ax.grid(axis="x", color=RULE, lw=0.6)
             ax.set_axisbelow(True)
             ax.xaxis.set_major_locator(plt.MaxNLocator(5))
-            ax.set_xlabel("Effect on risk (SHAP, log-odds)")
+            ax.set_xlabel("Effect on risk score (SHAP, log-odds)")
             fig.tight_layout()
             buf = io.BytesIO()
             fig.savefig(buf, format="png", dpi=200, transparent=True)
@@ -302,9 +303,9 @@ html("""
   <div class="step"><small>01</small><b>You answer</b><span>22 questions anyone can answer at home
     with a measuring tape. BMI and waist-to-hip ratio are calculated for you.</span></div>
   <div class="step"><small>02</small><b>The model scores you</b><span>A logistic regression model,
-    trained on 100,000 people, turns your answers into a risk score.</span></div>
+    trained on 80,000 synthetic records, turns your answers into a risk score.</span></div>
   <div class="step"><small>03</small><b>We explain it</b><span>SHAP shows which answers raised or
-    lowered your score, so the result is never a black box.</span></div>
+    lowered your score on that same model, so the result is never a black box.</span></div>
   <div class="step"><small>04</small><b>You decide</b><span>Above the line, get a fasting glucose or
     HbA1c test. Below it, no test is needed for now.</span></div>
 </div>
@@ -315,9 +316,9 @@ heading("accuracy", "Evidence", "How accurate is it?",
         "We compared five classifiers and kept the one that misses the fewest people with diabetes. "
         "In screening, a missed case costs more than a false alarm.")
 m1, m2, m3, m4 = st.columns(4)
-m1.metric("People in training data", "100,000")
-m2.metric("Diabetics caught (recall)", f"{lr['recall']:.0%}")
-m3.metric("ROC-AUC", f"{lr['roc_auc']:.2f}")
+m1.metric("Synthetic records", "100,000", help="80,000 used for training, 20,000 held out for testing. Generated on the NFHS-5 survey schema; not real patients.")
+m2.metric("Diabetics caught (recall)", f"{lr['recall']:.0%}", help="On the 20,000 held-out records.")
+m3.metric("ROC-AUC", f"{lr['roc_auc']:.2f}", help="On the 20,000 held-out records.")
 m4.metric("Models compared", "5")
 
 
@@ -345,7 +346,7 @@ with st.expander("Full results: tables and figures"):
                                     for c in ("Precision", "Recall", "Accuracy", "ROC-AUC")})
     if "abl" in have:
         st.markdown("**Dropping clinical inputs (XGBoost)**")
-        st.caption("Removing hypertension, family history and the body-shape measurements costs little "
+        st.caption("Removing hypertension, family history and the waist and hip measurements costs little "
                    "ROC-AUC, so the screen still works on self-reported answers alone.")
         st.dataframe(pm(pd.read_csv(have["abl"]), ["ROC-AUC", "Recall"]), hide_index=True,
                      column_config={"ROC-AUC Loss": st.column_config.NumberColumn(format="%.4f")})
