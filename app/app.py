@@ -2,6 +2,7 @@
 
 Run from the project root:   streamlit run app/app.py
 """
+import io
 import sys
 from pathlib import Path
 
@@ -27,7 +28,7 @@ st.markdown("""
 <style>
   header[data-testid="stHeader"], #MainMenu, footer { display: none !important; }
   [data-testid="stHeaderActionElements"] { display: none !important; }
-  .block-container { max-width: 1120px; padding-top: 0; padding-bottom: 0; }
+  .block-container { max-width: 1840px; padding: 0 clamp(1.25rem, 5vw, 6rem) !important; }
   html { scroll-behavior: smooth; }
 
   .nav { display: flex; align-items: center; justify-content: space-between; padding: 1.1rem 0;
@@ -41,13 +42,27 @@ st.markdown("""
   .links a.cta { color: #fff !important; background: #1F4E79; padding: .5rem .95rem; border-radius: 4px; }
   .links a.cta:hover { background: #173C5E; }
 
-  .hero h1 { font-size: 3.1rem; line-height: 1.08; letter-spacing: -.01em; max-width: 15ch;
+  .hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(2rem, 5vw, 6rem);
+          align-items: center; margin-bottom: 4.5rem; }
+  .hero h1 { font-size: clamp(2.4rem, 3.6vw, 3.8rem); line-height: 1.08; letter-spacing: -.01em; max-width: 15ch;
              margin: 0 0 1rem; padding: 0; }
   .hero p { font-size: 1.15rem; line-height: 1.55; color: #3A3F44; max-width: 34rem; margin: 0; }
-  .facts { display: flex; gap: 2.4rem; margin: 2rem 0 4rem; padding: 0; list-style: none; }
+  .facts { display: flex; gap: 2.4rem; margin: 2.2rem 0 0; padding: 0; list-style: none; }
   .facts li { margin: 0; }
   .facts b { display: block; font-size: 1.5rem; font-weight: 600; color: #1D2125; }
   .facts span { font-size: .85rem; color: #6B6F73; }
+  .panel { background: #FFFFFF; border: 1px solid #DDD9CF; border-radius: 6px; padding: 1.6rem 1.8rem;
+           box-shadow: 0 1px 2px rgba(29,33,37,.04); }
+  .panel h4 { font-family: inherit; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase;
+              color: #6B6F73; font-weight: 500; margin: 0 0 .6rem; padding: 0; }
+  .row { display: grid; grid-template-columns: 2rem 1fr auto; gap: .2rem .8rem; padding: .85rem 0;
+         border-top: 1px solid #ECE9E2; align-items: baseline; }
+  .row i { font-style: normal; font-size: .8rem; color: #1F4E79; font-weight: 600; }
+  .row b { font-weight: 600; color: #1D2125; }
+  .row em { font-style: normal; font-size: .8rem; color: #6B6F73; }
+  .row span { grid-column: 2 / 4; font-size: .86rem; color: #6B6F73; }
+  .panel .out { margin-top: .6rem; padding-top: 1rem; border-top: 1px solid #DDD9CF; font-size: .9rem;
+                color: #3A3F44; }
 
   .kicker { font-size: .76rem; letter-spacing: .1em; text-transform: uppercase; color: #1F4E79;
             font-weight: 600; margin-bottom: .4rem; }
@@ -84,7 +99,7 @@ st.markdown("""
   .foot a { color: #3A3F44 !important; }
   @media (max-width: 800px) {
     .links a:not(.cta) { display: none; }
-    .hero h1 { font-size: 2.2rem; }
+    .hero { grid-template-columns: 1fr; }
     .steps { grid-template-columns: 1fr 1fr; }
     .foot { flex-direction: column; }
   }
@@ -156,7 +171,7 @@ html(f"""
   </div>
 </nav>
 <div class="anchor" id="top"></div>
-<section class="hero">
+<section class="hero"><div>
   <h1>Should you get tested for diabetes?</h1>
   <p>Answer a short questionnaire about your body, your habits and your family. We tell you whether
      a blood sugar test is worth it, and what pushed your result up or down.</p>
@@ -164,7 +179,20 @@ html(f"""
     <li><b>2 min</b><span>to complete</span></li>
     <li><b>No needles</b><span>no blood sample or lab report</span></li>
     <li><b>Private</b><span>nothing you enter is saved</span></li>
-  </ul>
+  </ul></div>
+  <aside class="panel">
+    <h4>What we ask about</h4>
+    <div class="row"><i>01</i><b>About you</b><em>5 questions</em>
+      <span>Age, sex, education, where you live, household wealth</span></div>
+    <div class="row"><i>02</i><b>Body measurements</b><em>4 questions</em>
+      <span>Height, weight, waist and hip, taken with a tape</span></div>
+    <div class="row"><i>03</i><b>Habits and history</b><em>7 questions</em>
+      <span>Exercise, sleep, tobacco, alcohol, blood pressure, family history</span></div>
+    <div class="row"><i>04</i><b>Diet</b><em>6 questions</em>
+      <span>How often you eat fried food, fruit, vegetables, pulses, dairy, soft drinks</span></div>
+    <div class="out">You get a risk score, a clear answer on whether to get tested, and the answers
+      that mattered most.</div>
+  </aside>
 </section>
 """)
 
@@ -246,7 +274,7 @@ with st.container(key="screen"):
             labels = [f"{LABEL[a]}: {readable(a, v)}" for a, v in zip(top["attribute"], top["value"])]
             plt.rcParams.update({"font.size": 10, "axes.edgecolor": RULE, "text.color": INK,
                                  "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": INK})
-            fig, ax = plt.subplots(figsize=(6.2, 3.5))
+            fig, ax = plt.subplots(figsize=(7.2, 3.6))
             fig.patch.set_alpha(0)
             ax.set_facecolor("none")
             ax.barh(labels, top["shap"], height=0.62, color=[RAISE if s > 0 else LOWER for s in top["shap"]])
@@ -259,7 +287,10 @@ with st.container(key="screen"):
             ax.xaxis.set_major_locator(plt.MaxNLocator(5))
             ax.set_xlabel("Effect on risk (SHAP, log-odds)")
             fig.tight_layout()
-            st.pyplot(fig, clear_figure=True)
+            buf = io.BytesIO()
+            fig.savefig(buf, format="png", dpi=200, transparent=True)
+            plt.close(fig)
+            st.image(buf, width=720)   # fixed size: text stays the same size on wide screens
             html(f'<div class="note"><span style="color:{RAISE}">&#9632;</span> pushes risk up &nbsp; '
                  f'<span style="color:{LOWER}">&#9632;</span> pushes risk down</div>')
 
