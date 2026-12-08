@@ -1,0 +1,10 @@
+{
+  "records": 100000,
+  "raw_attributes": 24,
+  "encoded_features": 27,
+  "prevalence_pct": 11.52,
+  "age_min": 18,
+  "age_max": 79,
+  "holdout_n": 20000,
+  "holdout_positive": 2304
+}

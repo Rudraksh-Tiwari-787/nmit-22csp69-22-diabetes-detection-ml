@@ -1,0 +1,53 @@
+{
+  "versions": {
+    "python": "3.13.18",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "numpy": "2.5.5"
+  },
+  "features": [
+    "age",
+    "sex",
+    "residence",
+    "education",
+    "wealth_index",
+    "height_cm",
+    "weight_kg",
+    "bmi",
+    "waist_cm",
+    "hip_cm",
+    "waist_hip_ratio",
+    "physical_activity",
+    "smokes_tobacco",
+    "smokeless_tobacco",
+    "alcohol",
+    "sleep_hours",
+    "fried_food_freq",
+    "aerated_drinks_freq",
+    "vegetables_freq",
+    "fruits_freq",
+    "pulses_freq",
+    "milk_curd_freq",
+    "family_history_diabetes",
+    "hypertension"
+  ],
+  "threshold": 0.5,
+  "holdout": {
+    "Logistic Regression": {
+      "TN": 11413,
+      "FP": 6283,
+      "FN": 934,
+      "TP": 1370,
+      "recall": 0.5946180555555556,
+      "roc_auc": 0.6616796639541893
+    },
+    "XGBoost": {
+      "TN": 12899,
+      "FP": 4797,
+      "FN": 1133,
+      "TP": 1171,
+      "recall": 0.5082465277777778,
+      "roc_auc": 0.657622782082737
+    }
+  }
+}

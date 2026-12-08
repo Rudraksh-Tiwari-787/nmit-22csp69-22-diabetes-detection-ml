@@ -1,0 +1,5 @@
+Configuration,Features,ROC-AUC,ROC-AUC SD,Recall,Recall SD,ROC-AUC Loss
+A: Full attribute set,27,0.6562,0.0051,0.4994,0.0081,0.0000
+B: No clinical diagnosis,26,0.6521,0.0036,0.4945,0.0032,0.0041
+C: No clinical history,25,0.6434,0.0029,0.4878,0.0054,0.0128
+D: Self-report only,22,0.6438,0.0030,0.4920,0.0098,0.0124

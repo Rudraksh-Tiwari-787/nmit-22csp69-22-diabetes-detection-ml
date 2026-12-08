@@ -1,0 +1,14 @@
+,value
+records,100000.0
+input_attributes,24.0
+missing_values,0.0
+duplicate_records,0.0
+constant_columns,0.0
+max_abs_bmi_inconsistency,0.048
+age_min,18.0
+age_max,79.0
+share_at_bounds_height_cm,9e-05
+share_at_bounds_bmi,7e-05
+share_at_bounds_waist_cm,4e-05
+share_at_bounds_hip_cm,2e-05
+share_at_bounds_sleep_hours,5e-05
